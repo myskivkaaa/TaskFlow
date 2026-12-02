@@ -14,6 +14,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 
 import { useTasks } from '../context/TasksContext';
 import { THEMES } from '../styles/colors';
+import { Platform } from 'react-native';
 
 const Tab = createBottomTabNavigator();
 
@@ -35,11 +36,14 @@ export default function Navigation() {
     },
   };
 
-  const bottomInset = insets.bottom;
+  const isWeb = Platform.OS === 'web';
+  const bottomInset = isWeb ? 0 : insets.bottom;
 
   return (
     <NavigationContainer theme={navigationTheme}>
       <Tab.Navigator
+
+        safeAreaInsets={isWeb ? { bottom: 0 } : undefined}
         screenOptions={{
           headerShown: false,
 
@@ -49,15 +53,20 @@ export default function Navigation() {
           tabBarStyle: {
             backgroundColor: colors.card,
             borderTopColor: colors.border,
-            height: 58 + bottomInset,
-            paddingBottom: Math.max(bottomInset, 6),
+            height: isWeb ? 76 : 58 + bottomInset,
+            paddingBottom: isWeb ? 12 : Math.max(bottomInset, 6),
             paddingTop: 7,
           },
 
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '500',
+            lineHeight: 16,
           },
+
+tabBarItemStyle: {
+  justifyContent: 'center',
+},
 
           sceneStyle: {
             backgroundColor: colors.background,
