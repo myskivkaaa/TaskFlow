@@ -6,13 +6,14 @@ import {
   Text,
   View,
   Pressable,
-  TextInput,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTasks } from '../context/TasksContext';
 import { THEMES } from '../styles/colors';
+import EventCard from '../components/EventCard';
+import AddEventModal from '../components/AddEventModal';
 
 const MONTHS = [
   'Січень', 'Лютий', 'Березень', 'Квітень',
@@ -31,7 +32,13 @@ function formatDate(date) {
 }
 
 export default function CalendarScreen() {
-  const { events, addEvent, darkMode } = useTasks();
+  const {
+  events,
+  addEvent,
+  updateEvent,
+  deleteEvent,
+  darkMode,
+} = useTasks();
 
   const insets = useSafeAreaInsets();
   const colors = darkMode ? THEMES.dark : THEMES.light;
@@ -44,11 +51,8 @@ export default function CalendarScreen() {
   const [year, setYear] = useState(today.getFullYear());
   const [selectedDate, setSelectedDate] = useState(todayString);
 
-  const [showForm, setShowForm] = useState(false);
-  const [eventTitle, setEventTitle] = useState('');
-  const [eventTime, setEventTime] = useState('12:00');
-  const [eventDescription, setEventDescription] = useState('');
-  const [error, setError] = useState('');
+  const [eventModalVisible, setEventModalVisible] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
 
   const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -74,38 +78,38 @@ export default function CalendarScreen() {
     setYear(newDate.getFullYear());
   };
 
-  const saveEvent = () => {
-    if (!eventTitle.trim()) {
-      setError('Введи назву події');
-      return;
+  const openAddEventModal = () => {
+  setEditingEvent(null);
+  setEventModalVisible(true);
+  };
+
+  const openEditEventModal = (event) => {
+    setEditingEvent(event);
+    setEventModalVisible(true);
+  };
+
+  const closeEventModal = () => {
+    setEventModalVisible(false);
+    setEditingEvent(null);
+  };
+
+  const saveEvent = (eventData) => {
+    if (editingEvent) {
+      updateEvent(eventData);
+    } else {
+      addEvent({
+        ...eventData,
+        id: Date.now().toString(),
+      });
     }
 
-    if (!/^\d{2}:\d{2}$/.test(eventTime)) {
-      setError('Введи час у форматі ГГ:ХХ');
-      return;
-    }
+    const [y, m] = eventData.date.split('-').map(Number);
 
-    const [hours, minutes] = eventTime.split(':').map(Number);
+    setSelectedDate(eventData.date);
+    setYear(y);
+    setMonth(m - 1);
 
-    if (hours > 23 || minutes > 59) {
-      setError('Вкажи правильний час');
-      return;
-    }
-
-    addEvent({
-      id: Date.now().toString(),
-      title: eventTitle.trim(),
-      description: eventDescription.trim(),
-      date: selectedDate,
-      time: eventTime,
-      color: '#A9C5E5',
-    });
-
-    setEventTitle('');
-    setEventTime('12:00');
-    setEventDescription('');
-    setError('');
-    setShowForm(false);
+    closeEventModal();
   };
 
   return (
@@ -191,8 +195,7 @@ export default function CalendarScreen() {
                   style={styles.dayCell}
                   onPress={() => {
                     setSelectedDate(dateString);
-                    setShowForm(false);
-                    setError('');
+                    closeEventModal();
                   }}
                 >
                   <View
@@ -242,10 +245,7 @@ export default function CalendarScreen() {
 
           <Pressable
             style={styles.addButton}
-            onPress={() => {
-              setError('');
-              setShowForm(true);
-            }}
+            onPress={openAddEventModal}
           >
             <Text style={styles.addButtonText}>
               + Подія
@@ -253,101 +253,20 @@ export default function CalendarScreen() {
           </Pressable>
         </View>
 
-        {/* Форма нової події */}
-        {showForm && (
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>
-              Нова подія
-            </Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="Назва події"
-              placeholderTextColor={colors.mutedText}
-              value={eventTitle}
-              onChangeText={setEventTitle}
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="Час (наприклад, 13:00)"
-              placeholderTextColor={colors.mutedText}
-              value={eventTime}
-              onChangeText={setEventTime}
-              keyboardType="numbers-and-punctuation"
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="Опис або місце (необов'язково)"
-              placeholderTextColor={colors.mutedText}
-              value={eventDescription}
-              onChangeText={setEventDescription}
-            />
-
-            {error ? (
-              <Text style={styles.error}>
-                {error}
-              </Text>
-            ) : null}
-
-            <Pressable
-              style={styles.saveButton}
-              onPress={saveEvent}
-            >
-              <Text style={styles.saveButtonText}>
-                Зберегти подію
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.cancelButton}
-              onPress={() => {
-                setShowForm(false);
-                setError('');
-              }}
-            >
-              <Text style={styles.cancelButtonText}>
-                Скасувати
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
         {/* Список подій */}
         <View style={styles.eventsList}>
           {selectedEvents.length > 0 ? (
             selectedEvents.map((event) => (
-              <View
+              <EventCard
                 key={event.id}
-                style={styles.eventCard}
-              >
-                <View
-                  style={[
-                    styles.eventAccent,
-                    {
-                      backgroundColor:
-                        event.color || '#A9C5E5',
-                    },
-                  ]}
-                />
-
-                <Text style={styles.eventTime}>
-                  {event.time}
-                </Text>
-
-                <View style={styles.eventInfo}>
-                  <Text style={styles.eventTitle}>
-                    {event.title}
-                  </Text>
-
-                  {event.description ? (
-                    <Text style={styles.eventDescription}>
-                      {event.description}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
+                time={event.time}
+                day={event.date.split('-').slice(1).reverse().join('.')}
+                color={event.color}
+                title={event.title}
+                description={event.description}
+                onEdit={() => openEditEventModal(event)}
+                onDelete={() => deleteEvent(event.id)}
+              />
             ))
           ) : (
             <Text style={styles.emptyText}>
@@ -358,6 +277,14 @@ export default function CalendarScreen() {
 
         <View style={styles.bottomSpace} />
       </ScrollView>
+
+      <AddEventModal
+        visible={eventModalVisible}
+        onClose={closeEventModal}
+        onSave={saveEvent}
+        event={editingEvent}
+        selectedDate={selectedDate}
+      />
     </View>
   );
 }

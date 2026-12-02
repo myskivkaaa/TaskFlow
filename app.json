@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "TaskFlow",
@@ -11,6 +10,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.myskivkaaa.taskflow",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,6 +20,8 @@
       }
     },
     "web": {
+      "bundler": "metro",
+      "output": "single",
       "favicon": "./assets/favicon.png"
     }
   }

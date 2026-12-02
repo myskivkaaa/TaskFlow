@@ -52,12 +52,13 @@ function formatShortDate(date) {
 
 export default function TasksScreen() {
   const {
-    tasks,
-    addTask,
-    updateTask,
-    toggleTask,
-    darkMode,
-  } = useTasks();
+  tasks,
+  addTask,
+  updateTask,
+  deleteTask,
+  toggleTask,
+  darkMode,
+} = useTasks();
 
   const insets = useSafeAreaInsets();
   const colors = darkMode ? THEMES.dark : THEMES.light;
@@ -190,6 +191,7 @@ export default function TasksScreen() {
                       task={task}
                       onToggle={() => toggleTask(task.id)}
                       onEdit={() => openEditModal(task)}
+                      onDelete={() => deleteTask(task.id)}
                     />
                   ))}
                 </View>

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTasks } from '../context/TasksContext';
 import { THEMES } from '../styles/colors';
+import { supabase } from '../lib/supabase';
 
 const SUPPORT_EMAIL = 'victoria.myskiv@gmail.com';
 
@@ -26,16 +27,17 @@ export default function SettingsScreen() {
   const {
     habits,
     showWeeklyBlock,
+    showHabitsBlock,
     userName,
     darkMode,
-    notificationsEnabled,
     addHabit,
     updateHabit,
     deleteHabit,
     setShowWeeklyBlock,
+    setShowHabitsBlock,
     setUserName,
     setDarkMode,
-    setNotificationsEnabled,
+    
   } = useTasks();
 
   const colors = darkMode ? THEMES.dark : THEMES.light;
@@ -46,6 +48,8 @@ export default function SettingsScreen() {
   const [editingHabit, setEditingHabit] = useState(null);
   const [habitName, setHabitName] = useState('');
   const [savedMessage, setSavedMessage] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   useEffect(() => {
     setNameInput(userName);
@@ -103,6 +107,35 @@ export default function SettingsScreen() {
           `Напиши на ${SUPPORT_EMAIL}`
         );
       }
+    }
+  };
+
+  // Вихід з акаунта Supabase
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setSavedMessage('');
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+
+      setLogoutModalVisible(false);
+    } catch (error) {
+      const message =
+        error.message || 'Не вдалося вийти з акаунта.';
+
+      if (Platform.OS === 'web') {
+        setSavedMessage(message);
+      } else {
+        Alert.alert('Помилка виходу', message);
+      }
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -236,6 +269,38 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Видимість блоку звичок */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Відображення звичок
+          </Text>
+
+          <View style={styles.card}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingInfo}>
+                <Text style={styles.settingTitle}>
+                  Показувати блок «Мої звички»
+                </Text>
+
+                <Text style={styles.settingDescription}>
+                  Відображати звички на головній сторінці
+                </Text>
+              </View>
+
+              <Switch
+                value={showHabitsBlock}
+                onValueChange={setShowHabitsBlock}
+                trackColor={{
+                  false: '#DDDDDD',
+                  true: colors.accent,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          </View>
+        </View>
+
+        
         {/* Звички */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -296,40 +361,6 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Сповіщення */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Сповіщення
-          </Text>
-
-          <View style={styles.card}>
-            <View style={styles.settingRow}>
-              <View style={styles.settingInfo}>
-                <Text style={styles.settingTitle}>
-                  Дозволити сповіщення
-                </Text>
-
-                <Text style={styles.settingDescription}>
-                  Налаштування майбутніх нагадувань
-                </Text>
-              </View>
-
-              <Switch
-                value={notificationsEnabled}
-                onValueChange={setNotificationsEnabled}
-                trackColor={{
-                  false: '#DDDDDD',
-                  true: colors.accent,
-                }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <Text style={styles.note}>
-              Самі нагадування ще не підключені.
-            </Text>
-          </View>
-        </View>
 
         {/* Підтримка */}
         <View style={styles.section}>
@@ -384,6 +415,31 @@ export default function SettingsScreen() {
             >
               {SUPPORT_EMAIL}
             </Text>
+          </View>
+        </View>
+
+        {/* Акаунт */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Акаунт
+          </Text>
+
+          <View style={styles.card}>
+            <Text style={styles.settingDescription}>
+              Вийти з поточного акаунта TaskFlow
+            </Text>
+
+            <Pressable
+              style={styles.logoutButton}
+              onPress={() => setLogoutModalVisible(true)}
+              disabled={loggingOut}
+            >
+              <Text style={styles.logoutButtonText}>
+                {loggingOut
+                  ? 'Вихід...'
+                  : 'Вийти з акаунта'}
+              </Text>
+            </Pressable>
           </View>
         </View>
 
@@ -443,6 +499,53 @@ export default function SettingsScreen() {
               onPress={() =>
                 setHabitModalVisible(false)
               }
+            >
+              <Text style={styles.settingDescription}>
+                Скасувати
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Підтвердження виходу */}
+      <Modal
+        visible={logoutModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() =>
+          !loggingOut && setLogoutModalVisible(false)
+        }
+      >
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>
+              Вийти з акаунта?
+            </Text>
+
+            <Text style={styles.settingDescription}>
+              Ти зможеш знову увійти за допомогою
+              електронної пошти та пароля.
+            </Text>
+
+            <Pressable
+              style={styles.logoutConfirmButton}
+              onPress={handleLogout}
+              disabled={loggingOut}
+            >
+              <Text style={styles.logoutConfirmText}>
+                {loggingOut
+                  ? 'Зачекай...'
+                  : 'Так, вийти'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.modalCancel}
+              onPress={() =>
+                setLogoutModalVisible(false)
+              }
+              disabled={loggingOut}
             >
               <Text style={styles.settingDescription}>
                 Скасувати
@@ -623,12 +726,6 @@ function createStyles(c) {
       fontSize: 12,
     },
 
-    note: {
-      color: c.mutedText,
-      fontSize: 11,
-      marginTop: 12,
-    },
-
     feedbackRow: {
       borderTopWidth: 1,
       borderTopColor: c.border,
@@ -714,6 +811,35 @@ function createStyles(c) {
     modalCancel: {
       padding: 12,
       alignItems: 'center',
+    },
+
+    logoutButton: {
+      borderWidth: 1,
+      borderColor: '#D9534F',
+      borderRadius: 10,
+      paddingVertical: 13,
+      alignItems: 'center',
+      marginTop: 15,
+    },
+
+    logoutButtonText: {
+      color: '#D9534F',
+      fontSize: 13,
+      fontWeight: '600',
+    },
+
+    logoutConfirmButton: {
+      backgroundColor: '#D9534F',
+      borderRadius: 10,
+      padding: 13,
+      marginTop: 20,
+      alignItems: 'center',
+    },
+
+    logoutConfirmText: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '600',
     },
   });
 }

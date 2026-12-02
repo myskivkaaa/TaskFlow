@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   ScrollView,
@@ -16,6 +15,7 @@ import EventCard from '../components/EventCard';
 import AddTaskModal from '../components/AddTaskModal';
 import { useTasks } from '../context/TasksContext';
 import { THEMES } from '../styles/colors';
+import AddEventModal from '../components/AddEventModal';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
@@ -65,9 +65,12 @@ export default function HomeScreen() {
     habits,
     weeklyBlocks,
     showWeeklyBlock,
+    showHabitsBlock,
     userName,
     darkMode,
     addTask,
+    updateTask,
+    deleteTask,
     toggleTask,
     toggleHabit,
     addWeeklyBlock,
@@ -76,12 +79,53 @@ export default function HomeScreen() {
     addWeeklyItem,
     toggleWeeklyItem,
     deleteWeeklyItem,
+    syncStatus,
+    syncNow,
+    updateEvent,
+    deleteEvent,
   } = useTasks();
 
   const colors = darkMode ? THEMES.dark : THEMES.light;
   const styles = createStyles(colors);
 
+  const syncStates = {
+  synced: {
+    text: 'Усі зміни збережено',
+    color: darkMode ? '#86EFAC' : '#15803D',
+  },
+
+  syncing: {
+    text: 'Синхронізація...',
+    color: darkMode ? '#93C5FD' : '#2563EB',
+  },
+
+  pending: {
+    text: 'Очікування синхронізації',
+    color: darkMode ? '#FCD34D' : '#B45309',
+  },
+
+  offline: {
+    text: 'Без інтернету',
+    color: colors.mutedText,
+  },
+
+  error: {
+    text: 'Не вдалося синхронізувати',
+    color: darkMode ? '#FCA5A5' : '#DC2626',
+  },
+
+  loading: {
+    text: 'Завантаження...',
+    color: colors.mutedText,
+  },
+};
+
+const syncInfo = syncStates[syncStatus] || syncStates.loading;
+
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [eventModalVisible, setEventModalVisible] = useState(false);
 
   // Створення та перейменування блоків
   const [addingBlock, setAddingBlock] = useState(false);
@@ -139,6 +183,50 @@ export default function HomeScreen() {
       task.category === 'Навчання' &&
       weekDates.some((day) => day.date === task.date)
   );
+
+  // Відкриття форми нового завдання
+  const openAddTaskModal = () => {
+    setEditingTask(null);
+    setModalVisible(true);
+  };
+
+  // Відкриття форми редагування
+  const openEditTaskModal = (task) => {
+    setEditingTask(task);
+    setModalVisible(true);
+  };
+
+  // Закриття форми
+  const closeTaskModal = () => {
+    setModalVisible(false);
+    setEditingTask(null);
+  };
+
+  // Збереження нового або зміненого завдання
+  const saveTask = (taskData) => {
+    if (editingTask) {
+      updateTask(taskData);
+    } else {
+      addTask(taskData);
+    }
+
+    closeTaskModal();
+  };
+
+  const openEditEventModal = (event) => {
+  setEditingEvent(event);
+  setEventModalVisible(true);
+};
+
+  const closeEventModal = () => {
+    setEventModalVisible(false);
+    setEditingEvent(null);
+  };
+
+  const saveEditedEvent = (eventData) => {
+    updateEvent(eventData);
+    closeEventModal();
+  };
 
   // Відкриття створення нового блоку
   const openNewBlockForm = () => {
@@ -453,18 +541,21 @@ export default function HomeScreen() {
               {formatDayDate(item.date)}
             </Text>
 
-            {!item.isTask && (
-              <Pressable
-                style={styles.deleteItem}
-                onPress={() =>
-                  deleteWeeklyItem(item.id, block.id)
+            <Pressable
+              style={styles.deleteItem}
+              accessibilityLabel="Видалити справу"
+              onPress={() => {
+                if (item.isTask) {
+                  deleteTask(item.id);
+                } else {
+                  deleteWeeklyItem(item.id, block.id);
                 }
-              >
-                <Text style={styles.deleteText}>
-                  ×
-                </Text>
-              </Pressable>
-            )}
+              }}
+            >
+              <Text style={styles.deleteText}>
+                ×
+              </Text>
+            </Pressable>
           </View>
         ))}
 
@@ -500,6 +591,29 @@ export default function HomeScreen() {
           <Text style={styles.subtitle}>
             Нехай сьогодні все вдасться!
           </Text>
+
+          <Pressable
+            style={styles.syncIndicator}
+            onPress={syncNow}
+            accessibilityRole="button"
+            accessibilityLabel="Синхронізувати дані"
+          >
+            <View
+              style={[
+                styles.syncDot,
+                { backgroundColor: syncInfo.color },
+              ]}
+            />
+
+            <Text
+              style={[
+                styles.syncText,
+                { color: syncInfo.color },
+              ]}
+            >
+              {syncInfo.text}
+            </Text>
+          </Pressable>
         </View>
 
         {/* Завдання на сьогодні */}
@@ -522,6 +636,8 @@ export default function HomeScreen() {
                 key={task.id}
                 task={task}
                 onToggle={() => toggleTask(task.id)}
+                onEdit={() => openEditTaskModal(task)}
+                onDelete={() => deleteTask(task.id)}
               />
             ))
           ) : (
@@ -533,7 +649,7 @@ export default function HomeScreen() {
 
         <Pressable
           style={styles.addButton}
-          onPress={() => setModalVisible(true)}
+          onPress={openAddTaskModal}
         >
           <Text style={styles.addButtonText}>
             + Додати завдання
@@ -580,12 +696,13 @@ export default function HomeScreen() {
           </View>
 
           {/* Мої звички */}
-          <View
-            style={[
-              styles.habitsCard,
-              isWide && styles.dashboardColumnCard,
-            ]}
-          >
+          {showHabitsBlock && (
+            <View
+              style={[
+                styles.habitsCard,
+                isWide && styles.dashboardColumnCard,
+              ]}
+            >
             <View style={styles.habitsHeader}>
               <Text style={styles.sectionTitle}>
                 Мої звички
@@ -675,6 +792,7 @@ export default function HomeScreen() {
               </Text>
             )}
           </View>
+          )}
         </View>
 
         {/* Події на сьогодні */}
@@ -694,6 +812,8 @@ export default function HomeScreen() {
                 color={event.color || '#A9C5E5'}
                 title={event.title}
                 description={event.description}
+                onEdit={() => openEditEventModal(event)}
+                onDelete={() => deleteEvent(event.id)}
               />
             ))
           ) : (
@@ -708,13 +828,19 @@ export default function HomeScreen() {
 
       <AddTaskModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onAdd={(newTask) => {
-          addTask(newTask);
-          setModalVisible(false);
-        }}
-        selectedDate={todayString}
+        onClose={closeTaskModal}
+        onAdd={saveTask}
+        task={editingTask}
+        selectedDate={editingTask?.date || todayString}
         weekDates={weekDates}
+      />
+
+      <AddEventModal
+        visible={eventModalVisible}
+        onClose={closeEventModal}
+        onSave={saveEditedEvent}
+        event={editingEvent}
+        selectedDate={todayString}
       />
     </View>
   );
@@ -757,6 +883,26 @@ function createStyles(c) {
       fontSize: 14,
       color: c.mutedText,
       marginTop: 7,
+    },
+
+    syncIndicator: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: 6,
+      marginTop: 10,
+      paddingVertical: 4,
+    },
+
+    syncDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+    },
+
+    syncText: {
+      fontSize: 11,
+      fontWeight: '500',
     },
 
     sectionHeader: {

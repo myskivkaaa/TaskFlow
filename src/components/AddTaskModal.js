@@ -62,20 +62,30 @@ export default function AddTaskModal({
   }, [visible, task, selectedDate]);
 
   const saveTask = () => {
-    if (!title.trim()) {
-      setError('Введи назву завдання');
-      return;
-    }
+  if (!title.trim()) {
+    setError('Введи назву завдання');
+    return;
+  }
 
+  const taskData = {
+    title: title.trim(),
+    description: description.trim(),
+    date,
+    category,
+    priority,
+  };
+
+  if (task) {
     onAdd({
-      id: task?.id || Date.now().toString(),
-      title: title.trim(),
-      description: description.trim(),
-      date,
-      category,
-      priority,
-      done: task?.done || false,
+      ...taskData,
+      id: task.id,
     });
+  } else {
+    onAdd({
+      ...taskData,
+      done: false,
+    });
+  }
   };
 
   return (
