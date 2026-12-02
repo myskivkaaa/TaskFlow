@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+
 import {
   View,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 
 import { StatusBar } from 'expo-status-bar';
@@ -15,11 +17,51 @@ import { supabase } from './src/lib/supabase';
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [webHeight, setWebHeight] = useState(null);
 
+  // Адаптація висоти під мобільний браузер
+  useEffect(() => {
+    if (
+      Platform.OS !== 'web' ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+
+    const updateHeight = () => {
+      const height =
+        window.visualViewport?.height ||
+        window.innerHeight;
+
+      setWebHeight(Math.floor(height));
+    };
+
+    updateHeight();
+
+    window.addEventListener('resize', updateHeight);
+
+    window.visualViewport?.addEventListener(
+      'resize',
+      updateHeight
+    );
+
+    return () => {
+      window.removeEventListener(
+        'resize',
+        updateHeight
+      );
+
+      window.visualViewport?.removeEventListener(
+        'resize',
+        updateHeight
+      );
+    };
+  }, []);
+
+  // Відновлення сесії користувача
   useEffect(() => {
     let mounted = true;
 
-    // Відновлення збереженої сесії користувача
     async function initializeAuth() {
       try {
         const { data, error } =
@@ -44,7 +86,6 @@ export default function App() {
 
     initializeAuth();
 
-    // Відстеження входу та виходу з акаунта
     const { data: authListener } =
       supabase.auth.onAuthStateChange(
         (event, newSession) => {
@@ -54,49 +95,54 @@ export default function App() {
         }
       );
 
-    // Очищення підписки
     return () => {
       mounted = false;
       authListener.subscription.unsubscribe();
     };
   }, []);
 
-  // Екран завантаження
-  if (loading) {
-    return (
-      <SafeAreaProvider>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: '#FFFFFF',
-          }}
-        >
-          <ActivityIndicator
-            size="large"
-            color="#111111"
-          />
-        </View>
-      </SafeAreaProvider>
-    );
-  }
+  // Контейнер з урахуванням доступної висоти
+  const containerStyle =
+    Platform.OS === 'web' && webHeight !== null
+      ? {
+          height: webHeight,
+          width: '100%',
+          overflow: 'hidden',
+        }
+      : {
+          flex: 1,
+        };
 
-  // Основний інтерфейс застосунку
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
+    <View style={containerStyle}>
+      <SafeAreaProvider style={{ flex: 1 }}>
+        <StatusBar style="dark" />
 
-      {session ? (
-        <TasksProvider
-          key={session.user.id}
-          userId={session.user.id}
-        >
-          <Navigation />
-        </TasksProvider>
-      ) : (
-        <AuthScreen />
-      )}
-    </SafeAreaProvider>
+        {loading ? (
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: '#FFFFFF',
+            }}
+          >
+            <ActivityIndicator
+              size="large"
+              color="#111111"
+            />
+          </View>
+        ) : session ? (
+          <TasksProvider
+            key={session.user.id}
+            userId={session.user.id}
+          >
+            <Navigation />
+          </TasksProvider>
+        ) : (
+          <AuthScreen />
+        )}
+      </SafeAreaProvider>
+    </View>
   );
 }

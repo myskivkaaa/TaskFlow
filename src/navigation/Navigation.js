@@ -1,11 +1,10 @@
-
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   NavigationContainer,
   DefaultTheme,
   DarkTheme,
 } from '@react-navigation/native';
-import { Platform } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import HomeScreen from '../screens/HomeScreen';
@@ -21,6 +20,7 @@ const Tab = createBottomTabNavigator();
 export default function Navigation() {
   const { darkMode } = useTasks();
   const insets = useSafeAreaInsets();
+
   const colors = darkMode ? THEMES.dark : THEMES.light;
 
   const navigationTheme = {
@@ -35,15 +35,17 @@ export default function Navigation() {
     },
   };
 
-  const bottomInset = Platform.OS === 'web' ? 0 : insets.bottom;
+  const bottomInset = insets.bottom;
 
   return (
     <NavigationContainer theme={navigationTheme}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
+
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.mutedText,
+
           tabBarStyle: {
             backgroundColor: colors.card,
             borderTopColor: colors.border,
@@ -51,19 +53,36 @@ export default function Navigation() {
             paddingBottom: Math.max(bottomInset, 6),
             paddingTop: 7,
           },
+
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '500',
           },
+
           sceneStyle: {
             backgroundColor: colors.background,
           },
         }}
       >
-        <Tab.Screen name="Головна" component={HomeScreen} />
-        <Tab.Screen name="Завдання" component={TasksScreen} />
-        <Tab.Screen name="Календар" component={CalendarScreen} />
-        <Tab.Screen name="Налаштування" component={SettingsScreen} />
+        <Tab.Screen
+          name="Головна"
+          component={HomeScreen}
+        />
+
+        <Tab.Screen
+          name="Завдання"
+          component={TasksScreen}
+        />
+
+        <Tab.Screen
+          name="Календар"
+          component={CalendarScreen}
+        />
+
+        <Tab.Screen
+          name="Налаштування"
+          component={SettingsScreen}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );
