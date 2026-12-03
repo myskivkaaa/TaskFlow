@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 
 import { StatusBar } from 'expo-status-bar';
@@ -17,33 +16,6 @@ import { supabase } from './src/lib/supabase';
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [webHeight, setWebHeight] = useState(null);
-
-  // Адаптація висоти під мобільний браузер
-  useEffect(() => {
-    if (
-      Platform.OS !== 'web' ||
-      typeof window === 'undefined'
-    ) {
-      return;
-    }
-
-    const updateHeight = () => {
-      setWebHeight(window.innerHeight);
-    };
-
-    updateHeight();
-
-    window.addEventListener('resize', updateHeight);
-
-    return () => {
-      window.removeEventListener(
-        'resize',
-        updateHeight
-      );
-
-    };
-  }, []);
 
   // Відновлення сесії користувача
   useEffect(() => {
@@ -88,20 +60,8 @@ export default function App() {
     };
   }, []);
 
-  // Контейнер з урахуванням доступної висоти
-  const containerStyle =
-    Platform.OS === 'web' && webHeight !== null
-      ? {
-          height: webHeight,
-          width: '100%',
-          overflow: 'hidden',
-        }
-      : {
-          flex: 1,
-        };
-
   return (
-    <View style={containerStyle}>
+    <View style={{ flex: 1 }}>
       <SafeAreaProvider style={{ flex: 1 }}>
         <StatusBar style="dark" />
 

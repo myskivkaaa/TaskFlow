@@ -34,77 +34,91 @@ const TAB_ICONS = {
   'Налаштування': 'settings-outline',
 };
 
-// Власна панель для вебверсії
+// Закріплена панель для вебверсії
 function WebTabBar({ state, navigation, colors }) {
   return (
     <View
+      nativeID="taskflow-tab-space"
       style={{
-        flexDirection: 'row',
-        backgroundColor: colors.card,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
         height: 76,
         flexShrink: 0,
-        paddingTop: 8,
-        paddingBottom: 10,
       }}
     >
-      {state.routes.map((route, index) => {
-        const isFocused = state.index === index;
+      <View
+        nativeID="taskflow-tab-bar"
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.card,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          height: 76,
+          flexShrink: 0,
+          paddingTop: 8,
+          paddingBottom: 10,
+        }}
+      >
+        {state.routes.map((route, index) => {
+          const isFocused = state.index === index;
 
-        const color = isFocused
-          ? colors.text
-          : colors.mutedText;
+          const color = isFocused
+            ? colors.text
+            : colors.mutedText;
 
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="button"
-            accessibilityState={{
-              selected: isFocused,
-            }}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: isFocused,
+              }}
+              onPress={() => {
+                const event = navigation.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
 
-              if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(
-                  route.name,
-                  route.params
-                );
-              }
-            }}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 0,
-            }}
-          >
-            <Ionicons
-              name={TAB_ICONS[route.name]}
-              size={22}
-              color={color}
-            />
-
-            <Text
-              numberOfLines={1}
+                if (
+                  !isFocused &&
+                  !event.defaultPrevented
+                ) {
+                  navigation.navigate(
+                    route.name,
+                    route.params
+                  );
+                }
+              }}
               style={{
-                fontSize: 10,
-                lineHeight: 16,
-                marginTop: 3,
-                color,
-                fontWeight: isFocused ? '600' : '400',
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: 0,
               }}
             >
-              {route.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Ionicons
+                name={TAB_ICONS[route.name]}
+                size={22}
+                color={color}
+              />
+
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 10,
+                  lineHeight: 16,
+                  marginTop: 3,
+                  color,
+                  fontWeight: isFocused
+                    ? '600'
+                    : '400',
+                }}
+              >
+                {route.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
