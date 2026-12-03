@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 import HomeScreen from '../screens/HomeScreen';
 import TasksScreen from '../screens/TasksScreen';
@@ -25,11 +26,12 @@ import { THEMES } from '../styles/colors';
 
 const Tab = createBottomTabNavigator();
 
-const icons = {
-  Головна: '⌂',
-  Завдання: '☑',
-  Календар: '▦',
-  Налаштування: '⚙',
+// Іконки нижньої навігації
+const TAB_ICONS = {
+  'Головна': 'home-outline',
+  'Завдання': 'list-outline',
+  'Календар': 'calendar-outline',
+  'Налаштування': 'settings-outline',
 };
 
 // Власна панель для вебверсії
@@ -82,16 +84,11 @@ function WebTabBar({ state, navigation, colors }) {
               minWidth: 0,
             }}
           >
-            <Text
-              style={{
-                fontSize: 23,
-                lineHeight: 28,
-                color,
-                fontWeight: '600',
-              }}
-            >
-              {icons[route.name]}
-            </Text>
+            <Ionicons
+              name={TAB_ICONS[route.name]}
+              size={22}
+              color={color}
+            />
 
             <Text
               numberOfLines={1}
@@ -124,6 +121,7 @@ export default function Navigation() {
 
   const navigationTheme = {
     ...(darkMode ? DarkTheme : DefaultTheme),
+
     colors: {
       ...(darkMode
         ? DarkTheme.colors
@@ -150,8 +148,16 @@ export default function Navigation() {
               )
             : undefined
         }
-        screenOptions={{
+        screenOptions={({ route }) => ({
           headerShown: false,
+
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name={TAB_ICONS[route.name]}
+              size={22}
+              color={color}
+            />
+          ),
 
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.mutedText,
@@ -172,7 +178,7 @@ export default function Navigation() {
           sceneStyle: {
             backgroundColor: colors.background,
           },
-        }}
+        })}
       >
         <Tab.Screen
           name="Головна"
