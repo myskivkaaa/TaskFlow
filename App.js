@@ -29,21 +29,12 @@ export default function App() {
     }
 
     const updateHeight = () => {
-      const height =
-        window.visualViewport?.height ||
-        window.innerHeight;
-
-      setWebHeight(Math.floor(height));
+      setWebHeight(window.innerHeight);
     };
 
     updateHeight();
 
     window.addEventListener('resize', updateHeight);
-
-    window.visualViewport?.addEventListener(
-      'resize',
-      updateHeight
-    );
 
     return () => {
       window.removeEventListener(
@@ -51,10 +42,6 @@ export default function App() {
         updateHeight
       );
 
-      window.visualViewport?.removeEventListener(
-        'resize',
-        updateHeight
-      );
     };
   }, []);
 
