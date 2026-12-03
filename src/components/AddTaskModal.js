@@ -100,7 +100,10 @@ export default function AddTaskModal({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.modal}>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             <Text style={styles.heading}>
               {task ? 'Редагувати завдання' : 'Нове завдання'}
             </Text>
